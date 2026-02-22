@@ -1,0 +1,27 @@
+# Service for Redis
+apiVersion: v1
+kind: Service
+metadata:
+  name: redis-service
+spec:
+  selector:
+    app: redis-db # Matches the label we'll give the Redis deployment
+  ports:
+    - protocol: TCP
+      port: 6379
+      targetPort: 6379
+---
+# Service for your Go App
+apiVersion: v1
+kind: Service
+metadata:
+  name: app-service
+spec:
+  type: NodePort # This makes the app accessible outside the cluster
+  selector:
+    app: visitor-app
+  ports:
+    - protocol: TCP
+      port: 8080
+      targetPort: 8080
+      nodePort: 30080 # You can visit this at localhost:30080 on some setups
