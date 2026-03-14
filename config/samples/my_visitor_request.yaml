@@ -1,0 +1,7 @@
+apiVersion: apps.my.domain/v1alpha1
+kind: VisitorCounter
+metadata:
+  name: visitorcounter-sample
+spec:
+  size: 2
+  image: visitor-v2
