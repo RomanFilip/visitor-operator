@@ -20,6 +20,7 @@ import (
 	"context"
 	"fmt"
 
+	"github.com/prometheus/client_golang/prometheus"
 	appsv1 "k8s.io/api/apps/v1"
 	corev1 "k8s.io/api/core/v1"
 	"k8s.io/apimachinery/pkg/api/errors"
@@ -29,6 +30,7 @@ import (
 	ctrl "sigs.k8s.io/controller-runtime"
 	"sigs.k8s.io/controller-runtime/pkg/client"
 	logf "sigs.k8s.io/controller-runtime/pkg/log"
+	"sigs.k8s.io/controller-runtime/pkg/metrics"
 
 	appsv1alpha1 "github.com/RomanFilip/visitor-operator/api/v1alpha1"
 )
@@ -37,6 +39,20 @@ import (
 type VisitorCounterReconciler struct {
 	client.Client
 	Scheme *runtime.Scheme
+}
+
+var (
+	reconcileCount = prometheus.NewCounter(
+		prometheus.CounterOpts{
+			Name: "visitor_operator_reconcile_total",
+			Help: "Total number of reconciliations for VisitorCounter",
+		},
+	)
+)
+
+func init() {
+	// Register custom metrics with the global prometheus registry
+	metrics.Registry.MustRegister(reconcileCount)
 }
 
 // +kubebuilder:rbac:groups=apps.my.domain,resources=visitorcounters,verbs=get;list;watch;create;update;patch;delete
@@ -54,6 +70,7 @@ type VisitorCounterReconciler struct {
 // - https://pkg.go.dev/sigs.k8s.io/controller-runtime@v0.21.0/pkg/reconcile
 func (r *VisitorCounterReconciler) Reconcile(ctx context.Context, req ctrl.Request) (ctrl.Result, error) {
 	_ = logf.FromContext(ctx)
+	reconcileCount.Inc()
 
 	// 1. Get the VisitorCounter Custom Resource
 	visitor := &appsv1alpha1.VisitorCounter{}
@@ -82,7 +99,7 @@ func (r *VisitorCounterReconciler) Reconcile(ctx context.Context, req ctrl.Reque
 		}
 	}
 
-	// 5. Update the deployment if the number of replicas is different from the desired state	
+	// 5. Update the deployment if the number of replicas is different from the desired state
 	if *found.Spec.Replicas != *deployment.Spec.Replicas {
 		found.Spec.Replicas = deployment.Spec.Replicas
 		fmt.Println("Updating Deployment to match desired scale", "Size", *deployment.Spec.Replicas)
